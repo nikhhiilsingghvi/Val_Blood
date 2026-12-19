@@ -33,6 +33,13 @@ services:
       interval: 5s
       retries: 5
 
+  mongo:
+    image: mongo:7
+    container_name: raksetu-mongo
+    restart: unless-stopped
+    volumes:
+      - mongodata:/data/db
+
   # ─── Phase 2: MLflow tracking server ─────────────────────────────────────────
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.15.1
@@ -153,6 +160,7 @@ services:
       - "8003:8003"
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      MONGODB_URL: mongodb://mongo:27017
       REDIS_URL: redis://redis:6379
       CELERY_BROKER: redis://redis:6379/1
       GUPSHUP_API_KEY: ${GUPSHUP_API_KEY:-}
@@ -161,6 +169,7 @@ services:
       STORY_URL: http://story-engine:8007
       DEMO_MODE: ${DEMO_MODE:-true}
     depends_on:
+      mongo: { condition: service_started }
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
@@ -173,6 +182,7 @@ services:
     command: celery -A main.celery_app worker --loglevel=info --concurrency=4
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      MONGODB_URL: mongodb://mongo:27017
       REDIS_URL: redis://redis:6379
       CELERY_BROKER: redis://redis:6379/1
       GUPSHUP_API_KEY: ${GUPSHUP_API_KEY:-}
@@ -190,6 +200,7 @@ services:
       # mlops/ must also be available in celery worker for retrain task
       - ./backend/mlops:/app/mlops
     depends_on:
+      mongo: { condition: service_started }
       redis: { condition: service_healthy }
       mlflow: { condition: service_started }
 
@@ -292,6 +303,7 @@ services:
 
 volumes:
   pgdata:
+  mongodata:
   mlflow-artifacts:
 
 networks:

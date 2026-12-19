@@ -72,6 +72,23 @@ def _get_redis():
     return redis.from_url(REDIS_URL, decode_responses=True)
 
 
+_mongo = None
+
+
+def _get_mongo():
+    """Conversation collection when MONGODB_URL is set, otherwise None (Redis is used)."""
+    global _mongo
+    url = os.getenv("MONGODB_URL")
+    if _mongo is None and url:
+        from pymongo import MongoClient
+        _mongo = MongoClient(url, serverSelectionTimeoutMS=3000).raksetu.conversations
+        try:
+            _mongo.create_index([("donor_id", 1), ("ts", -1)])
+        except Exception as e:
+            logger.warning(f"MongoDB index not created: {e}")
+    return _mongo
+
+
 def _redis_key(donor_id: str) -> str:
     return f"raksetu:memory:{donor_id}"
 
@@ -92,6 +109,23 @@ def append_event(
 
     Returns True on success.
     """
+    mongo = _get_mongo()
+    if mongo is not None:
+        try:
+            mongo.insert_one({
+                "donor_id":   donor_id,
+                "ts":         datetime.utcnow().isoformat(),
+                "event_type": event_type,
+                "readable":   _EVENT_LABELS.get(event_type, event_type),
+                "content":    content,
+                "metadata":   metadata or {},
+                "channel":    channel,
+            })
+            return True
+        except Exception as e:
+            logger.error(f"Memory append failed for {donor_id}: {e}")
+            return False
+
     if DEMO_MODE:
         logger.info(f"[DEMO] Memory: {donor_id} | {event_type} | {content[:60]}")
         return True
@@ -127,6 +161,15 @@ def get_context(donor_id: str, last_n: int = MAX_CONTEXT) -> list[dict]:
         from upgrade3_conversation_memory import get_context
         history = get_context(donor_id)
     """
+    mongo = _get_mongo()
+    if mongo is not None:
+        try:
+            newest = mongo.find({"donor_id": donor_id}, {"_id": 0}).sort([("ts", -1), ("_id", -1)]).limit(last_n)
+            return list(newest)[::-1]
+        except Exception as e:
+            logger.error(f"Memory get_context failed for {donor_id}: {e}")
+            return []
+
     if DEMO_MODE:
         return _DEMO_HISTORY[-last_n:]
 
