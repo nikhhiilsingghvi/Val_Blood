@@ -132,6 +132,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
       REDIS_URL: redis://redis:6379
       DEMO_MODE: ${DEMO_MODE:-true}
+      MONGODB_URL: mongodb://mongo:27017
       # ── Phase 2: MLOps ──────────────────────────────────────────────────
       MLFLOW_TRACKING_URI: http://mlflow:5000
       MLFLOW_EXPERIMENT: raksetu-churn-prediction
@@ -146,6 +147,7 @@ services:
       AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
       AWS_REGION: ${AWS_REGION:-us-east-1}
     depends_on:
+      mongo: { condition: service_started }
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       mlflow: { condition: service_started }
