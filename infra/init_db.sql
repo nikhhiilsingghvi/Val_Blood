@@ -38,13 +38,13 @@ CREATE TABLE IF NOT EXISTS antigen_profiles (
     abo         VARCHAR(3) NOT NULL CHECK (abo IN ('A','B','AB','O')),
     rh_d        BOOLEAN NOT NULL,
     -- Rh system
-    rh_c        BOOLEAN DEFAULT FALSE,
-    "rh_C"      BOOLEAN DEFAULT FALSE,
-    rh_e        BOOLEAN DEFAULT TRUE,
-    "rh_E"      BOOLEAN DEFAULT FALSE,
+    rh_c_lower  BOOLEAN DEFAULT FALSE,
+    "rh_C_upper" BOOLEAN DEFAULT FALSE,
+    rh_e_lower  BOOLEAN DEFAULT TRUE,
+    "rh_E_upper" BOOLEAN DEFAULT FALSE,
     -- Kell system
-    kell_k      BOOLEAN DEFAULT TRUE,
-    "kell_K"    BOOLEAN DEFAULT FALSE,
+    kell_k_lower BOOLEAN DEFAULT TRUE,
+    "kell_K_upper" BOOLEAN DEFAULT FALSE,
     -- Duffy system
     duffy_fya   BOOLEAN DEFAULT FALSE,
     duffy_fyb   BOOLEAN DEFAULT FALSE,
@@ -52,10 +52,10 @@ CREATE TABLE IF NOT EXISTS antigen_profiles (
     kidd_jka    BOOLEAN DEFAULT FALSE,
     kidd_jkb    BOOLEAN DEFAULT FALSE,
     -- MNS system
-    "mns_M"     BOOLEAN DEFAULT FALSE,
-    "mns_N"     BOOLEAN DEFAULT FALSE,
-    "mns_S"     BOOLEAN DEFAULT FALSE,
-    mns_s       BOOLEAN DEFAULT TRUE,
+    "mns_M_upper" BOOLEAN DEFAULT FALSE,
+    "mns_N_upper" BOOLEAN DEFAULT FALSE,
+    "mns_S_upper" BOOLEAN DEFAULT FALSE,
+    mns_s_lower BOOLEAN DEFAULT TRUE,
     source      VARCHAR(30) DEFAULT 'serological',
     genotyped_at TIMESTAMP,
     created_at  TIMESTAMP DEFAULT NOW()
@@ -213,10 +213,10 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER IF NOT EXISTS trg_gc_updated_at
+CREATE OR REPLACE TRIGGER trg_gc_updated_at
     BEFORE UPDATE ON guardian_circles
     FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
-CREATE TRIGGER IF NOT EXISTS trg_tr_updated_at
+CREATE OR REPLACE TRIGGER trg_tr_updated_at
     BEFORE UPDATE ON transfusion_requests
     FOR EACH ROW EXECUTE FUNCTION update_updated_at();
