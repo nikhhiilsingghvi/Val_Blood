@@ -50,6 +50,9 @@ async def init_db():
     """Create all tables on startup (development only)."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # create_all never alters an existing table, so add the column to older databases
+        if conn.dialect.name == "postgresql":
+            await conn.exec_driver_sql("ALTER TABLE persons ADD COLUMN IF NOT EXISTS password_hash VARCHAR(60)")
 
 
 @asynccontextmanager

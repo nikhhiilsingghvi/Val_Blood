@@ -27,6 +27,7 @@ class Person(Base):
     phone       = Column(String(20), unique=True, nullable=False)
     language    = Column(String(10), default="hi")
     city        = Column(String(60))
+    password_hash = Column(String(60))  # bcrypt; NULL means this person cannot log in
     created_at  = Column(DateTime, default=datetime.utcnow)
     updated_at  = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

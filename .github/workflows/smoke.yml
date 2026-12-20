@@ -17,6 +17,10 @@ jobs:
           curl -sf http://localhost:3000/ >/dev/null
           curl -sS --fail-with-body http://localhost:3000/api/v1/auth/register/donor -H 'Content-Type: application/json' -d '{"name":"CI Donor","phone":"+919000000000","city":"Pune","password":"CiPassw0rd","antigen_profile":{"abo":"O","rh_d":true}}'
           token=$(curl -sS --fail-with-body http://localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' -d '{"phone":"+919000000000","password":"CiPassw0rd"}' | jq -r .access_token)
+          for creds in '{"phone":"+919000000000","password":"wrong-password"}' '{"phone":"+919876543210","password":"wrong-password"}'; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' -d "$creds")" = 401
+          done
+          curl -sS --fail-with-body http://localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' -d '{"phone":"+919876543210","password":"demo1234"}' >/dev/null
           curl -sS --fail-with-body "http://localhost:8000/api/v1/churn/batch" -H "Authorization: Bearer $token" | head -c 600; echo
           sleep 20
           broken=$(docker compose ps -a --format '{{.Service}} {{.State}}' | grep -v ' running$' || true)

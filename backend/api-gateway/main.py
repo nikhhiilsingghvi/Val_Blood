@@ -19,17 +19,19 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from auth import (
     create_access_token,
+    hash_password,
+    verify_password,
     verify_token,
     TokenData,
 )
 from rate_limit import RateLimiter
-from shared.db import get_db, init_db
+from shared.db import get_db, init_db, db_session
 from shared.redis_client import get_redis
 from shared.schemas import LoginIn, TokenOut, DonorRegisterIn, PatientRegisterIn
 from shared.models import Person, Donor, Patient, AntigenProfile
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, update
 import uuid
 from datetime import datetime
 
@@ -79,10 +81,23 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 
+# ─── Demo login ───────────────────────────────────────────────────────────────
+async def _set_demo_coordinator_password():
+    """Give the seeded coordinator a password, only where DEMO_COORDINATOR_PASSWORD is set."""
+    password = os.getenv("DEMO_COORDINATOR_PASSWORD")
+    if not password:
+        return
+    async with db_session() as db:
+        await db.execute(update(Person).where(
+            Person.phone == "+919876543210", Person.password_hash.is_(None)
+        ).values(password_hash=hash_password(password)))
+
+
 # ─── App lifecycle ────────────────────────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    await _set_demo_coordinator_password()
     logger.info("API Gateway started")
     yield
     logger.info("API Gateway shutting down")
@@ -144,11 +159,9 @@ async def login(body: LoginIn, db: AsyncSession = Depends(get_db)):
         select(Person).where(Person.phone == body.phone)
     )
     person = result.scalar_one_or_none()
-    if not person:
+    if not person or not verify_password(body.password, person.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    # In production: check hashed password stored in a credentials table
-    # For demo: simplified check
     token = create_access_token({"sub": person.id, "role": person.role, "name": person.name})
     return TokenOut(
         access_token=token,
@@ -167,7 +180,8 @@ async def register_donor(body: DonorRegisterIn, db: AsyncSession = Depends(get_d
     person_id = str(uuid.uuid4())
     person = Person(
         id=person_id, role="donor", name=body.name,
-        phone=body.phone, language=body.language, city=body.city
+        phone=body.phone, language=body.language, city=body.city,
+        password_hash=hash_password(body.password),
     )
     donor = Donor(id=str(uuid.uuid4()), person_id=person_id)
     profile = AntigenProfile(
@@ -192,7 +206,8 @@ async def register_patient(body: PatientRegisterIn, db: AsyncSession = Depends(g
     person_id = str(uuid.uuid4())
     person = Person(
         id=person_id, role="patient", name=body.name,
-        phone=body.phone, language=body.language, city=body.city
+        phone=body.phone, language=body.language, city=body.city,
+        password_hash=hash_password(body.password),
     )
     patient = Patient(
         id=str(uuid.uuid4()), person_id=person_id,

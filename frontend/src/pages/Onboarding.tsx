@@ -55,7 +55,7 @@ export default function Onboarding() {
       const body = {
         name: form.name, phone: form.phone,
         language: form.language, city: form.city.toLowerCase(),
-        password: form.password || "demo1234",
+        password: form.password,
         antigen_profile: { ...form.profile, abo: form.abo, rh_d: form.rh_d },
       };
       const res = await authAPI.registerDonor(body);

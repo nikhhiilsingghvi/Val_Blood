@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS persons (
     phone       VARCHAR(20) UNIQUE NOT NULL,
     language    VARCHAR(10) DEFAULT 'hi',
     city        VARCHAR(60),
+    password_hash VARCHAR(60),
     created_at  TIMESTAMP DEFAULT NOW(),
     updated_at  TIMESTAMP DEFAULT NOW()
 );

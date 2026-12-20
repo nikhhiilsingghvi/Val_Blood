@@ -75,6 +75,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev_secret_change_in_production_32chars}
       JWT_ALGORITHM: HS256
       JWT_EXPIRE_MINUTES: "1440"
+      # Password for the seeded coordinator (+919876543210). Local demo only.
+      DEMO_COORDINATOR_PASSWORD: ${DEMO_COORDINATOR_PASSWORD:-demo1234}
       MATCHING_URL: http://matching-service:8001
       PREDICTION_URL: http://prediction-service:8002
       NOTIFICATION_URL: http://notification-service:8003

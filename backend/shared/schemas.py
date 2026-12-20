@@ -217,7 +217,7 @@ class PatientRegisterIn(BaseModel):
     phone:      str = Field(..., pattern=r"^\+91[6-9]\d{9}$")
     language:   Language = Language.HI
     city:       str
-    password:   str
+    password:   str = Field(..., min_length=8)
     age:        int
     weight_kg:  float
     hospital_id: str

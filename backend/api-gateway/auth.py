@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Optional
 
+import bcrypt
 from jose import jwk, jwt, JWTError
 from fastapi import HTTPException, status
 
@@ -106,6 +107,16 @@ def verify_cognito_token(token: str) -> Optional[TokenData]:
     except Exception as e:
         logger.error(f"Cognito token error: {e}")
         return None
+
+
+# ── Passwords ────────────────────────────────────────────────────────────────
+# bcrypt reads at most 72 bytes, and recent versions raise instead of truncating
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode()[:72], bcrypt.gensalt()).decode()
+
+
+def verify_password(password: str, password_hash: Optional[str]) -> bool:
+    return bool(password_hash) and bcrypt.checkpw(password.encode()[:72], password_hash.encode())
 
 
 # ── Local JWT (dev fallback) ──────────────────────────────────────────────────
