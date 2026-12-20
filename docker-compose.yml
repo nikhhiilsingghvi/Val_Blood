@@ -13,7 +13,7 @@ services:
       POSTGRES_PASSWORD: raksetu_dev
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/infra/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+      - ./infra/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
     ports:
       - "5432:5432"
     healthcheck:
@@ -48,7 +48,7 @@ services:
     ports:
       - "5000:5000"
     command: >
-      mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri postgresql://postgres:raksetu_dev@postgres/mlflow --default-artifact-root /mlflow/artifacts --serve-artifacts
+      mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/artifacts/mlflow.db --default-artifact-root /mlflow/artifacts --serve-artifacts
     volumes:
       - mlflow-artifacts:/mlflow/artifacts
     depends_on:

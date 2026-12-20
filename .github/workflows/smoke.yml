@@ -1,0 +1,26 @@
+name: Smoke test
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the stack
+        run: docker compose up -d --build
+      - name: Exercise the API
+        run: |
+          set -euo pipefail
+          for port in 8000 8001 8002 8003 8004 8005 8007; do
+            echo "== $port"; curl -sf --retry 40 --retry-delay 5 --retry-all-errors http://localhost:$port/health; echo
+          done
+          curl -sf http://localhost:3000/ >/dev/null
+          curl -sS --fail-with-body http://localhost:3000/api/v1/auth/register/donor -H 'Content-Type: application/json' -d '{"name":"CI Donor","phone":"+919000000000","city":"Pune","password":"CiPassw0rd","antigen_profile":{"abo":"O","rh_d":true}}'
+          token=$(curl -sS --fail-with-body http://localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' -d '{"phone":"+919000000000","password":"CiPassw0rd"}' | jq -r .access_token)
+          curl -sS --fail-with-body "http://localhost:8000/api/v1/churn/batch" -H "Authorization: Bearer $token" | head -c 600; echo
+          sleep 20
+          broken=$(docker compose ps -a --format '{{.Service}} {{.State}}' | grep -v ' running$' || true)
+          echo "not running: ${broken:-none}"; test -z "$broken"
+      - name: Logs
+        if: failure()
+        run: docker compose ps -a; docker compose logs --tail=60
